@@ -1,3 +1,4 @@
+import { mountDailyQuote } from "./daily-quote.js";
 import {
   init,
   $,
@@ -38,19 +39,14 @@ async function start() {
   if (book)
     $("#last-book").innerHTML =
       `<a href="notebook.html?id=${item.id}" class="current-book">${cover(book, true)}<div><small>마지막에 기록한 책</small><h3>${esc(book.title)}</h3><span>${item.read_pages}쪽 / ${book.pages || "미확인"}쪽</span><small class="last-record-date">${day(latest.created_at)} 기록</small></div></a>`;
-  const quote = data.diary_entries.find(
-    (d) => d.user_id === user?.id && d.is_featured,
-  );
-  $("#daily-quote").innerHTML = quote
-    ? `<blockquote>${esc(quote.content)}</blockquote>`
-    : "<p>등록된 대표 문장이 없습니다.</p>";
+  mountDailyQuote($("#daily-quote"));
   $("#recommended-readers").innerHTML =
     data.profiles
       .filter((p) => p.id !== user?.id)
-      .slice(0, 2)
+      .slice(0, 3)
       .map(
         (p) =>
-          `<a href="room.html?id=${p.id}">${avatar(p, true)}<span>${esc(p.nickname)}</span>↗</a>`,
+          `<a href="room.html?id=${p.id}">${avatar(p)}<span class="reader-nickname">${esc(p.nickname)}</span></a>`,
       )
       .join("") || empty("아직 등록된 독자가 없습니다.");
   const today = day(),

@@ -120,6 +120,27 @@ test("이동 컨트롤러: 클릭 이동·WASD 입력·테마 구매 승인 연�
     w.dispatchEvent(new w.KeyboardEvent("keyup", { key: "A" }));
     for (let i = 0; i < 40; i++) step();
     assert.ok(Number(av.dataset.x) < 0.65);
+    for (const kind of ["sofa", "chair"]) {
+      const furniture = w.document.createElement("button");
+      furniture.className = "placed-item furniture-" + kind;
+      furniture.style.zIndex = "120";
+      furniture.getBoundingClientRect = () => ({left:550,top:550,width:200,height:240});
+      root.append(furniture);
+      furniture.click();
+      assert.equal(av.classList.contains("seated-reading"), false, "walk before sitting");
+      for (let i=0;i<300;i++) step();
+      assert.equal(av.classList.contains("seated-reading"), true, kind + " supports sitting");
+      assert.equal(av.style.zIndex, "121", "avatar appears above the selected seat");
+      root.dispatchEvent(new w.KeyboardEvent("keydown", {key:"w",bubbles:true}));
+      assert.equal(av.classList.contains("seated-reading"), false, "WASD leaves seat");
+      w.dispatchEvent(new w.KeyboardEvent("keyup", {key:"w"}));
+      editing = true;
+      furniture.click();
+      for(let i=0;i<300;i++) step();
+      assert.equal(av.classList.contains("seated-reading"), false, "editing must not sit");
+      editing = false;
+      furniture.remove();
+    }
     editing = true;
     const before = av.dataset.x;
     root.dispatchEvent(

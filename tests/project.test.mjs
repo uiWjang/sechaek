@@ -114,6 +114,7 @@ async function fixture(page, extra = {}) {
   w.__h = h;
   let code = await readFile(new URL("js/" + page + ".js", root), "utf8");
   code = code
+    .replace(/import \{ mountUsedMarket \} from "\.\/used-market.js";/, "const mountUsedMarket=()=>{};")
     .replace(
       /import\s*\{([^}]+)\}\s*from\s*['"]\.\/common.js['"];?/g,
       (_, names) => "const {" + names + "}=window.__h;",
@@ -259,7 +260,7 @@ test("서버는 HTML만 허용하고 참고 SQL 및 다른 Origin 요청을 차�
   try {
     assert.equal((await fetch(base + "/index.html")).status, 200);
     assert.equal(
-      (await fetch(base + "/reference/react-original-hashes.json")).status,
+      (await fetch(base + "/reference/supabase/USED_MARKET.sql")).status,
       404,
     );
     assert.equal(

@@ -117,6 +117,7 @@ export function icon(name) {
   };
   return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.book}</svg>`;
 }
+export async function openInbox() { const {openTradeInbox}=await import('./used-market.js'); return openTradeInbox(); }
 export function avatar(p, small = false) {
   const url = safeUrl(p?.avatar_url);
   return `<span class="profile-avatar ${small ? "small" : ""}">${url ? `<img src="${esc(url)}" alt="${esc(p.nickname)} 프로필" loading="lazy">` : icon("user")}</span>`;
@@ -130,7 +131,7 @@ export function card(b) {
   return `<article class="book-card-wrap"><a class="book-card" href="book.html?id=${encodeURIComponent(b.id)}">${cover(b)}<span class="eyebrow">${esc((b.genres || []).join(" · "))}</span><h3>${esc(b.title)}</h3><p>${esc(b.author || "저자 미확인")}</p></a>${safeUrl(b.yes24_url, ["www.yes24.com"]) ? `<a class="tiny provider-link" target="_blank" rel="noreferrer" href="${esc(b.yes24_url)}">예스24 도서정보 ↗</a>` : ""}</article>`;
 }
 export function empty(text) {
-  return `<div class="empty"><p>${esc(text)}</p></div>`;
+  return `<div class="empty${/불러오는|로딩/.test(text) ? ' loading-state' : ''}"${/불러오는|로딩/.test(text) ? ' role="status"' : ''}><p>${esc(text)}</p></div>`;
 }
 export function progress(read, total) {
   return total
@@ -220,6 +221,20 @@ export async function remove(table, rowId) {
 export async function rpc(name, args) {
   return mutate(() => db.rpc(name, args));
 }
+export function tablesForPage(page) {
+  const needed = {
+    index: ['books','library_items','reading_logs'],
+    home: ['books','library_items','reading_logs'],
+    search: [], auth: [], explore: ['follows'],
+    book: ['books','library_items','store_prices','reviews'],
+    library: ['books','library_items'],
+    notebook: ['books','library_items','notes','reading_logs'],
+    statistics: ['books','library_items','notes'],
+    shop: ['shop_items','room_items'],
+    room: ['books','library_items','follows','shop_items','room_items','room_layout','diary_entries','guestbook_entries','monthly_picks'],
+  };
+  return page in needed ? [...new Set(['profiles','bookmark_ledger',...needed[page]])] : tables;
+}
 export async function loadTables(names = tables) {
   await Promise.all(
     names.map(async (table) => {
@@ -277,7 +292,7 @@ export function requireUser() {
   if (user) return true;
   $("#page-content").innerHTML =
     empty("로그인 후 이용해 주세요.") +
-    '<a class="button" href="auth.html">로그인 / 회원가입</a>';
+    '<a class="button login-required-button" href="auth.html">로그인 / 회원가입</a>';
   return false;
 }
 export function openDialog(title, html) {
@@ -371,7 +386,8 @@ export async function init() {
     const r = await db.auth.getSession();
     if (r.error) throw r.error;
     user = r.data.session?.user || null;
-    await loadTables();
+    tables.forEach(table => { data[table] = []; });
+    await loadTables(tablesForPage(document.body.dataset.page));
   } catch (e) {
     error(e);
     $("#page-error").insertAdjacentHTML(

@@ -230,9 +230,7 @@
                     required
                     maxlength="2000"
                   ></textarea></label
-                ><label
-                  >출처 도서<select name="book_id" required></select></label
-                ><label
+                ><div><input type="hidden" name="book_id" /><button type="button" class="secondary-button" data-library-picker>출처 도서 선택</button><p data-book-selection class="tiny" role="status">책을 선택해 주세요.</p></div><label
                   >공개 범위<select
                     name="visibility"
                     data-visibility
@@ -252,8 +250,7 @@
             <section class="panel" data-room-panel="guest" hidden>
               <h2>방명록</h2>
               <form id="guest-form" class="form-stack" hidden>
-                <label>추천할 책<select name="book_id" required></select></label
-                ><label
+                <div><input type="hidden" name="book_id" /><button type="button" class="secondary-button" data-library-picker>추천할 책 선택</button><p data-book-selection class="tiny" role="status">책을 선택해 주세요.</p></div><label
                   >한마디<textarea
                     name="content"
                     required
@@ -329,6 +326,7 @@
     </dialog>
     <div id="toast" class="toast" role="status" hidden></div>
 
+    <script type="module" src="js/trade-inbox.js"></script>
     <noscript
       >이 사이트의 로그인과 데이터 조회에는 JavaScript가 필요합니다.</noscript
     >
@@ -337,6 +335,7 @@
   <div class="section-head"><h2 id="pick-dialog-title">내 서재에서 추천할 책 선택</h2><button type="button" id="pick-close" class="text-button" aria-label="닫기">×</button></div>
   <form id="pick-form" class="form-stack">
     <input type="hidden" name="book_id" />
+    <label>내 서재 검색<input type="search" id="pick-search" placeholder="책 제목 또는 저자 검색" /></label>
     <div id="pick-books" class="pick-book-grid" aria-label="내 서재 책 목록"></div>
     <p id="pick-selection" role="status">책을 선택해 주세요.</p>
     <label>추천 이유<textarea name="reason" required maxlength="500"></textarea></label>

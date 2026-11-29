@@ -1,3 +1,4 @@
+import { mountUsedMarket } from "./used-market.js";
 import {
   init,
   $,
@@ -27,6 +28,7 @@ attempt(async () => {
     $("#page-content").innerHTML = empty("도서를 찾을 수 없습니다.");
     return;
   }
+  mountUsedMarket(b);
   $("#book-cover").innerHTML = cover(b);
   $("#book-title").textContent = b.title;
   $("#book-author").textContent = b.author || "저자 미확인";

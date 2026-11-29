@@ -123,7 +123,7 @@ export function mountRoomMotion({
     raf = 0,
     last = 0,
     request = 0;
-  let pointerStart = null;
+  let pointerStart = null, seat = null;
   const directions = {
     ArrowLeft: [-1, 0],
     ArrowRight: [1, 0],
@@ -141,7 +141,31 @@ export function mountRoomMotion({
     avatar.dataset.y = position.y.toFixed(4);
     avatar.style.zIndex = String(Math.round(position.y * 100));
   }
+  function leaveSeat() {
+    seat = null;
+    avatar.classList.remove("seated-reading");
+    avatar.style.removeProperty("--seat-scale");
+    avatar.querySelector(".reader-sprite")?.setAttribute("aria-label", "책을 든 아바타");
+    position = clampToFloor(position, scenes[scene].floor);
+    paint();
+  }
+  function sitDown() {
+    if (!seat?.isConnected) { leaveSeat(); return; }
+    const r = room.getBoundingClientRect(), b = seat.getBoundingClientRect();
+    position = {x:(b.left + b.width * .5-r.left)/r.width,
+      y:(b.top + b.height * .67-r.top)/r.height};
+    target = {...position};
+    paint();
+    avatar.style.zIndex = String((Number(seat.style.zIndex) || 0) + 1);
+    const normalWidth = r.width * .18;
+    avatar.style.setProperty("--seat-scale", String(Math.max(.45, Math.min(1.25, b.width * (seat.classList.contains("furniture-sofa") ? .55 : .85) / normalWidth))));
+    avatar.style.setProperty("--facing", "1");
+    avatar.classList.add("seated-reading");
+    avatar.querySelector(".reader-sprite")?.setAttribute("aria-label", "앉아서 책을 읽는 아바타");
+    status.textContent = "앉아서 책을 읽는 중 · 바닥이나 WASD 키를 누르면 일어납니다.";
+  }
   function stop() {
+    leaveSeat();
     keys.clear();
     target = { ...position };
     avatar.classList.remove("walking");
@@ -194,7 +218,8 @@ export function mountRoomMotion({
       avatar.classList.remove("walking");
       marker.hidden = true;
       last = 0;
-      status.textContent = "바닥 클릭·터치 또는 WASD 키로 이동하세요.";
+      if (seat) sitDown();
+      else status.textContent = "바닥 클릭·터치 또는 WASD 키로 이동하세요.";
     }
   }
   function start() {
@@ -260,6 +285,18 @@ export function mountRoomMotion({
     pointerStart = { x: e.clientX, y: e.clientY };
   });
   room.addEventListener("click", (e) => {
+    const furniture = e.target.closest(".furniture-sofa,.furniture-chair");
+    if (furniture && !isEditing()) {
+      stop();
+      room.focus({preventScroll:true});
+      seat = furniture;
+      const r = room.getBoundingClientRect(), b = furniture.getBoundingClientRect();
+      target = clampToFloor({x:(b.left+b.width*.5-r.left)/r.width,
+        y:(b.top+b.height*.85-r.top)/r.height}, scenes[scene].floor);
+      status.textContent = "자리에 앉으러 이동 중";
+      start();
+      return;
+    }
     if (
       isEditing() ||
       e.target.closest("button,a,input,select,textarea") ||
@@ -276,6 +313,7 @@ export function mountRoomMotion({
       status.textContent = "가구 앞의 빈 바닥을 눌러 주세요.";
       return;
     }
+    leaveSeat();
     room.focus({ preventScroll: true });
     keys.clear();
     target = p;
@@ -286,6 +324,7 @@ export function mountRoomMotion({
     start();
   });
   function beginDirection(key) {
+    leaveSeat();
     const [dx, dy] = directions[key];
     target = clampToFloor(
       { x: position.x + dx * 0.025, y: position.y + dy * 0.025 },

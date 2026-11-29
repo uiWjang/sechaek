@@ -38,7 +38,7 @@ attempt(async () => {
         user
           ? "이 독자의 방을 찾을 수 없습니다."
           : "로그인 후 내 미니홈피를 확인할 수 있습니다.",
-      ) + '<a class="button" href="auth.html">로그인</a>';
+      ) + '<a class="button login-required-button" href="auth.html">로그인</a>';
     return;
   }
   $("#room-title").textContent = owner.nickname + "의 미니홈피";
@@ -485,8 +485,16 @@ attempt(async () => {
     pf.elements.book_id.value = books.some(b=>b.id===pick?.book_id) ? pick.book_id : "";
     pf.elements.reason.value = pick?.reason || "";
     $("#pick-books").innerHTML = books.map(b=>`<button type="button" class="pick-book" data-pick-book="${esc(b.id)}" aria-pressed="${b.id===pf.elements.book_id.value}">${cover(b,true)}<span>${esc(b.title)}</span><small>${esc(b.author || "")}</small></button>`).join("") || '<p>소장한 책이 없습니다. 내 서재에 책을 먼저 등록해 주세요.</p>';
+    $('#pick-search').value = '';
     updatePickSelection();
     pickDialog.showModal();
+  };
+  $('#pick-search').oninput = e => {
+    const q = e.target.value.trim().toLocaleLowerCase();
+    $$('#pick-books [data-pick-book]').forEach(btn => {
+      const book = bookBy(btn.dataset.pickBook);
+      btn.hidden = !`${book?.title || ''} ${book?.author || ''}`.toLocaleLowerCase().includes(q);
+    });
   };
   function updatePickSelection() {
     const b=bookBy(pf.elements.book_id.value);
@@ -533,10 +541,45 @@ attempt(async () => {
     });
   };
   pickView();
+  // Only use the signed-in reader's library, including owned and wishlist books.
+  const myBooks = () => data.books.filter(b => data.library_items.some(l => l.user_id === user?.id && l.book_id === b.id));
+  function setupLibraryPicker(form) {
+    const summary = form.querySelector('[data-book-selection]');
+    const sync = () => {
+      const b = bookBy(form.elements.book_id.value);
+      summary.textContent = b ? `선택한 책: ${b.title} · ${b.author || ''}` : '책을 선택해 주세요.';
+    };
+    form.addEventListener('reset', () => queueMicrotask(sync));
+    form.querySelector('[data-library-picker]').onclick = () => {
+      const modal = document.createElement('dialog');
+      modal.className = 'modal library-picker-dialog';
+      modal.setAttribute('aria-label', '내 서재에서 책 선택');
+      modal.innerHTML = `<div class="section-head"><h2>내 서재에서 책 선택</h2><button type="button" data-dismiss aria-label="닫기">×</button></div><label>책 검색<input type="search" placeholder="책 제목 또는 저자 검색" aria-label="내 서재 책 검색"></label><div class="pick-book-grid" data-results></div><p class="tiny" role="status" data-count></p>`;
+      document.body.append(modal);
+      const books = myBooks(), search = modal.querySelector('input');
+      function render() {
+        const q = search.value.trim().toLocaleLowerCase();
+        const matches = books.filter(b => `${b.title} ${b.author || ''}`.toLocaleLowerCase().includes(q));
+        modal.querySelector('[data-results]').innerHTML = matches.map(b => `<button type="button" class="pick-book" data-book="${esc(b.id)}" aria-pressed="${b.id === form.elements.book_id.value}">${cover(b,true)}<span>${esc(b.title)}</span><small>${esc(b.author || '')}</small></button>`).join('') || '<p>검색 결과가 없습니다. 내 서재에 책을 등록하거나 검색어를 바꿔 주세요.</p>';
+        modal.querySelector('[data-count]').textContent = `${matches.length}권`;
+      }
+      search.oninput = render;
+      modal.querySelector('[data-dismiss]').onclick = () => modal.close();
+      modal.querySelector('[data-results]').onclick = e => {
+        const button = e.target.closest('[data-book]');
+        if (!button) return;
+        form.elements.book_id.value = button.dataset.book;
+        sync(); modal.close();
+      };
+      modal.addEventListener('close', () => {modal.remove(); form.querySelector('[data-library-picker]').focus();}, {once:true});
+      render(); modal.showModal(); search.focus();
+    };
+    return sync;
+  }
   let editingDiary = null;
   const df = $("#diary-form");
   df.hidden = !mine;
-  df.elements.book_id.innerHTML = bookOptions(data.books);
+  const syncDiaryBook = setupLibraryPicker(df);
   const labels = {
     private: "나만 보기",
     followers: "친구 공개",
@@ -562,6 +605,7 @@ attempt(async () => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(df)),
       old = data.diary_entries.find((d) => d.id === editingDiary);
+    if (!f.book_id) return toast("출처 도서를 선택해 주세요.");
     attempt(() =>
       busy(df, async () => {
         await save("diary_entries", {
@@ -590,6 +634,7 @@ attempt(async () => {
       editingDiary = d.id;
       df.elements.content.value = d.content;
       df.elements.book_id.value = d.book_id;
+      syncDiaryBook();
       df.elements.visibility.value = d.visibility;
       $("#diary-cancel").hidden = false;
       df.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -611,7 +656,7 @@ attempt(async () => {
   diaries();
   const gf = $("#guest-form");
   gf.hidden = !user || mine;
-  gf.elements.book_id.innerHTML = bookOptions(data.books);
+  setupLibraryPicker(gf);
   function guests() {
     $("#guest-list").innerHTML =
       data.guestbook_entries
@@ -625,6 +670,7 @@ attempt(async () => {
   gf.onsubmit = (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(gf));
+    if (!f.book_id) return toast("추천할 책을 선택해 주세요.");
     attempt(() =>
       busy(gf, async () => {
         await save("guestbook_entries", {
