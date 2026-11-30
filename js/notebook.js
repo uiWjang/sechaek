@@ -10,7 +10,6 @@ import {
   cover,
   esc,
   empty,
-  genres,
   progress,
   save,
   remove,
@@ -50,12 +49,6 @@ attempt(async () => {
   $("#note-cover").innerHTML = cover(b);
   $("#note-facts").innerHTML =
     `<dt>저자</dt><dd>${esc(b.author)}</dd><dt>출판사</dt><dd>${esc(b.publisher)}</dd><dt>전체 쪽수</dt><dd>${b.pages || "미확인"}</dd>`;
-  $("#genres").innerHTML = genres
-    .map(
-      (g) =>
-        `<label><input type="checkbox" form="info-form" name="genres" value="${esc(g)}" ${(item.genres || []).includes(g) ? "checked" : ""}>${g}</label>`,
-    )
-    .join("");
   const nf = $("#note-form"),
     info = $("#info-form");
   for (const key of ["summary", "story", "impression"])
@@ -158,7 +151,6 @@ attempt(async () => {
           purchased_at: f.get("purchased_at") || null,
           format: f.get("format"),
           possession: f.get("possession"),
-          genres: f.getAll("genres"),
           is_public: f.has("is_public"),
         };
         await save("library_items", item);

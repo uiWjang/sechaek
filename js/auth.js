@@ -80,6 +80,7 @@ attempt(async () => {
         try {
           const r = mode === 'login' ? await db.auth.signInWithPassword({email,password}) : await db.auth.signUp({email,password,options:{data:{nickname}}});
           if (r.error) return fail(authErrorMessage(r.error));
+          if (mode === 'signup' && Array.isArray(r.data.user?.identities) && r.data.user.identities.length === 0) return fail('이미 가입된 이메일입니다. 다른 이메일을 사용하거나 로그인해 주세요.', form.elements.email);
           if (r.data.session) location.href = 'index.html';
           else { $('#auth-notice').textContent = '가입 요청을 처리했습니다. 이메일 인증 안내가 도착했다면 받은 메일에서 인증을 완료해 주세요.'; $('#auth-notice').hidden = false; }
         } catch(error) { fail(authErrorMessage(error)); }

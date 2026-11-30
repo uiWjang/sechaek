@@ -1232,3 +1232,11 @@ body[data-page="auth"] .auth-panel { animation:auth-card-in 420ms cubic-bezier(.
 }
 p.loading-state { padding:32px 16px; }
 #room-motion-status { text-align:center; }
+/* 공개 책장: 데스크톱에서 한 줄에 다섯 권 */
+@media (min-width: 769px) {
+  #public-shelf-list .shelf-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+#public-shelf-list .shelf-grid article { min-width: 0; }

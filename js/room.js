@@ -436,7 +436,19 @@ attempt(async () => {
     }
   }
   $("#fixed-shelf").onclick = () => { if (!editing) openShelf(); };
-  $("#open-shelf").onclick = () => openShelf();
+  async function renderPublicShelf() {
+    const target = $("#public-shelf-list");
+    target.innerHTML = '<p class="loading-state" role="status">공개 도서를 불러오는 중입니다.</p>';
+    try {
+      await shelf();
+      target.innerHTML = publicBooks.length
+        ? `<div class="shelf-grid">${publicBooks.map(b => `<article><a href="book.html?id=${encodeURIComponent(b.id)}">${cover(b)}<h3>${esc(b.title)}</h3></a><p>${esc(b.author || "저자 미확인")}</p></article>`).join("")}</div>`
+        : empty("아직 공개한 완독 도서가 없습니다.");
+    } catch {
+      target.innerHTML = '<p role="alert">공개 도서를 불러오지 못했습니다.</p><button type="button" class="secondary-button">다시 시도</button>';
+      target.querySelector('button').onclick = renderPublicShelf;
+    }
+  }
   $("#exhibit-books").onclick=(e)=>{const btn=e.target.closest("[data-frame]");if(btn)openShelf(mine?Number(btn.dataset.frame):null);};
   $("#add-exhibit").onclick=()=>{
     if(!mine)return;
@@ -450,6 +462,7 @@ attempt(async () => {
   } catch {}
   draw();
   function tab(name) {
+    if (name === "shelf") renderPublicShelf();
     $$("[data-room-panel]").forEach(
       (p) => (p.hidden = p.dataset.roomPanel !== name),
     );
